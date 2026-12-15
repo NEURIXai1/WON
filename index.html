@@ -2,286 +2,454 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>WON — Pro Motion & AI Video Studio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>WON — Pro AI & Motion Studio</title>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js" crossorigin="anonymous"></script>
 <style>
   :root {
-    --bg: #08090c;
-    --panel: #101318;
-    --panel-alt: #161b22;
-    --border: #242b36;
+    --bg: #07080b;
+    --panel: #0f1218;
+    --card: #161b24;
+    --border: #232b38;
     --accent: #00f0ff;
-    --accent-dim: rgba(0, 240, 255, 0.14);
-    --text: #f3f6fa;
-    --muted: #7d8da3;
-    --kf-color: #ffcc00;
+    --accent-bg: rgba(0, 240, 255, 0.14);
+    --kf: #ffcc00;
+    --text: #f4f7fb;
+    --muted: #8292a8;
+    --danger: #ff4d6d;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", sans-serif; }
-  body { background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; user-select: none; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; user-select: none; }
 
   header {
-    height: 50px; background: var(--panel); border-bottom: 1px solid var(--border);
-    display: flex; align-items: center; justify-content: space-between; padding: 0 18px;
+    height: 52px; background: var(--panel); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px; gap: 8px; flex-shrink: 0;
   }
-  .brand { font-size: 18px; font-weight: 900; letter-spacing: 3px; color: var(--accent); display: flex; align-items: center; gap: 10px; }
-  .brand span { font-size: 11px; font-weight: 600; letter-spacing: 1px; color: var(--muted); border: 1px solid var(--border); padding: 2px 6px; border-radius: 4px; }
-  .header-btns { display: flex; gap: 8px; }
+  .left-head { display: flex; align-items: center; gap: 8px; }
+  .brand { font-size: 18px; font-weight: 900; letter-spacing: 2.5px; color: var(--accent); }
+  .proj-title-input {
+    background: transparent; border: 1px solid transparent; color: var(--text); font-size: 13px; font-weight: 700;
+    padding: 4px 8px; border-radius: 5px; width: 130px; text-overflow: ellipsis;
+  }
+  .proj-title-input:focus { background: var(--bg); border-color: var(--accent); outline: none; }
 
+  .head-actions { display: flex; align-items: center; gap: 6px; overflow-x: auto; }
   button {
-    background: var(--panel-alt); color: var(--text); border: 1px solid var(--border);
-    padding: 6px 12px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.15s;
+    background: var(--card); color: var(--text); border: 1px solid var(--border);
+    padding: 6px 11px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+    white-space: nowrap; transition: 0.15s;
   }
   button:hover { border-color: var(--accent); }
-  button.primary { background: var(--accent); color: #000; border: none; font-weight: 700; }
-  button.primary:hover { filter: brightness(1.1); }
-  button.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
-  button.kf-btn { border-color: var(--kf-color); color: var(--kf-color); }
-  button.kf-btn:hover { background: rgba(255, 204, 0, 0.15); }
+  button.primary { background: var(--accent); color: #000; border: none; font-weight: 800; }
+  button.active { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
+  button.kf-btn { border-color: var(--kf); color: var(--kf); background: rgba(255, 204, 0, 0.08); }
+  button.danger { border-color: var(--danger); color: var(--danger); }
 
-  .main-grid { display: flex; flex: 1; overflow: hidden; }
+  .workspace { display: flex; flex: 1; overflow: hidden; }
 
-  .left-panel, .right-panel {
-    width: 310px; background: var(--panel); padding: 14px; overflow-y: auto;
-    display: flex; flex-direction: column; gap: 16px;
+  .viewport-zone {
+    flex: 1; background: #040507; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 10px; position: relative; min-width: 0;
   }
-  .left-panel { border-right: 1px solid var(--border); }
-  .right-panel { border-left: 1px solid var(--border); }
+  .canvas-frame {
+    position: relative; max-width: 100%; max-height: calc(100% - 48px); display: flex; align-items: center; justify-content: center;
+    background-image: linear-gradient(45deg, #10141c 25%, transparent 25%), linear-gradient(-45deg, #10141c 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #10141c 75%), linear-gradient(-45deg, transparent 75%, #10141c 75%);
+    background-size: 18px 18px; background-position: 0 0, 0 9px, 9px -9px, -9px 0;
+    border: 1px solid var(--border); box-shadow: 0 12px 36px rgba(0,0,0,0.85);
+  }
+  canvas { max-width: 100%; max-height: 100%; display: block; }
 
-  .card { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
-  .card-title { font-size: 11px; font-weight: 700; color: var(--accent); letter-spacing: 0.8px; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; }
+  .transport-bar {
+    margin-top: 8px; height: 38px; background: var(--panel); border: 1px solid var(--border);
+    padding: 0 12px; border-radius: 20px; display: flex; align-items: center; gap: 10px; width: min(96%, 540px);
+  }
+  .transport-bar input[type="range"] { flex: 1; }
+
+  .inspector-zone {
+    width: 350px; background: var(--panel); border-left: 1px solid var(--border);
+    display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0;
+  }
+  .tab-bar {
+    display: flex; background: var(--bg); border-bottom: 1px solid var(--border); padding: 4px; gap: 4px; flex-shrink: 0;
+  }
+  .tab-btn {
+    flex: 1; padding: 7px 4px; font-size: 11px; border: none; background: transparent; color: var(--muted); border-radius: 5px;
+  }
+  .tab-btn.active { background: var(--card); color: var(--accent); font-weight: 800; }
+
+  .tab-content { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+  .tab-pane { display: none; flex-direction: column; gap: 12px; }
+  .tab-pane.active { display: flex; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 11px; display: flex; flex-direction: column; gap: 9px; }
+  .card-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; color: var(--text); }
+  .card-sub { font-size: 11px; color: var(--muted); line-height: 1.4; }
+
+  .chip-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .chip-btn { padding: 9px 8px; text-align: left; display: flex; flex-direction: column; gap: 2px; border-radius: 7px; }
+  .chip-btn strong { font-size: 12px; color: var(--text); }
+  .chip-btn span { font-size: 10px; color: var(--muted); font-weight: 400; }
+  .chip-btn.active strong { color: var(--accent); }
+
+  .adv-box { display: none; flex-direction: column; gap: 8px; padding-top: 8px; border-top: 1px dashed var(--border); }
+  .adv-box.open { display: flex; }
+  .adv-toggle { font-size: 11px; color: var(--muted); background: none; border: none; padding: 2px 0; text-align: right; text-decoration: underline; }
 
   .row { display: flex; gap: 8px; align-items: center; }
-  .col { display: flex; flex-direction: column; gap: 5px; flex: 1; }
+  .col { display: flex; flex-direction: column; gap: 4px; flex: 1; }
   label { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
-
   input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; height: 4px; }
   input[type="text"], select {
     width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
     padding: 7px 9px; border-radius: 5px; font-size: 12px;
   }
-  input[type="color"] { width: 38px; height: 28px; border: 1px solid var(--border); background: none; border-radius: 4px; cursor: pointer; }
+  input[type="color"] { width: 36px; height: 28px; border: 1px solid var(--border); background: none; border-radius: 4px; cursor: pointer; flex-shrink: 0; }
 
-  .viewport {
-    flex: 1; background: #040507; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: 16px; position: relative;
+  .timeline-zone {
+    height: 145px; background: var(--panel); border-top: 1px solid var(--border);
+    padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;
   }
-  .canvas-wrap {
-    position: relative; max-width: 100%; max-height: 76%; display: flex; align-items: center; justify-content: center;
-    background-image: linear-gradient(45deg, #11151c 25%, transparent 25%), linear-gradient(-45deg, #11151c 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #11151c 75%), linear-gradient(-45deg, transparent 75%, #11151c 75%);
-    background-size: 20px 20px; background-position: 0 0, 0 10px, 10px -10px, -10px 0;
-    border: 1px solid var(--border); box-shadow: 0 15px 45px rgba(0,0,0,0.85);
+  .tl-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); }
+  .ruler {
+    position: relative; height: 24px; background: var(--bg); border: 1px solid var(--border); border-radius: 5px; cursor: pointer;
   }
-  canvas { max-width: 100%; max-height: 100%; display: block; }
-
-  .transport {
-    margin-top: 12px; background: var(--panel); border: 1px solid var(--border);
-    padding: 7px 16px; border-radius: 24px; display: flex; align-items: center; gap: 12px;
-  }
-
-  .timeline-area {
-    height: 195px; background: var(--panel); border-top: 1px solid var(--border);
-    padding: 10px 18px; display: flex; flex-direction: column; gap: 8px;
-  }
-  .ruler-wrap { position: relative; height: 24px; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; cursor: pointer; }
   .playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); pointer-events: none; z-index: 10; }
-  .kf-diamond {
-    position: absolute; top: 5px; width: 12px; height: 12px; background: var(--kf-color);
+  .kf-dot {
+    position: absolute; top: 5px; width: 12px; height: 12px; background: var(--kf);
     transform: translateX(-6px) rotate(45deg); border: 1px solid #000; cursor: pointer; z-index: 8;
   }
-  .kf-diamond:hover { transform: translateX(-6px) rotate(45deg) scale(1.25); }
-
-  .track-row {
-    height: 34px; background: var(--panel-alt); border: 1px solid var(--border); border-radius: 5px;
-    display: flex; align-items: center; padding: 0 12px; font-size: 11px; color: var(--muted); position: relative; overflow: hidden;
+  .track-bar-wrap {
+    height: 28px; background: var(--card); border: 1px solid var(--border); border-radius: 5px;
+    position: relative; display: flex; align-items: center; padding: 0 10px; font-size: 11px; color: var(--muted); overflow: hidden;
   }
-  .track-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent-dim); border-right: 2px solid var(--accent); pointer-events: none; }
-  .kf-list { display: flex; flex-wrap: wrap; gap: 6px; max-height: 65px; overflow-y: auto; }
+  .track-progress { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent-bg); border-right: 2px solid var(--accent); pointer-events: none; }
+  .kf-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; min-height: 26px; align-items: center; }
   .kf-chip {
-    background: var(--bg); border: 1px solid var(--kf-color); color: var(--text);
-    padding: 3px 8px; border-radius: 4px; font-size: 11px; display: flex; align-items: center; gap: 6px;
+    background: var(--bg); border: 1px solid var(--kf); padding: 2px 8px; border-radius: 4px;
+    font-size: 11px; display: flex; align-items: center; gap: 5px; white-space: nowrap;
   }
-  .kf-chip button { padding: 0 4px; border: none; background: none; color: #ff5555; font-size: 12px; }
-  #status { font-size: 12px; color: var(--accent); }
+  .kf-chip button { border: none; background: none; color: var(--danger); padding: 0 2px; font-size: 13px; }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.82); backdrop-filter: blur(6px);
+    display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    width: min(680px, 100%); max-height: 85dvh; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .modal-head {
+    padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;
+  }
+  .modal-body { padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+  .new-proj-card {
+    background: linear-gradient(135deg, rgba(0,240,255,0.16), rgba(0,240,255,0.03));
+    border: 1.5px dashed var(--accent); border-radius: 10px; padding: 16px;
+    display: flex; align-items: center; justify-content: space-between; cursor: pointer; transition: 0.15s;
+  }
+  .new-proj-card:hover { background: rgba(0,240,255,0.22); }
+  .proj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+  .proj-item {
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+    display: flex; flex-direction: column; cursor: pointer; transition: 0.15s;
+  }
+  .proj-item:hover { border-color: var(--accent); }
+  .proj-thumb { width: 100%; height: 105px; object-fit: cover; background: #040507; }
+  .proj-info { padding: 9px; display: flex; flex-direction: column; gap: 4px; }
+  .proj-name { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .proj-meta { font-size: 10px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+
+  @media (max-width: 820px) {
+    .workspace { flex-direction: column; }
+    .viewport-zone { flex: none; height: 38dvh; padding: 6px; }
+    .canvas-frame { max-height: calc(100% - 42px); }
+    .inspector-zone { width: 100%; flex: 1; border-left: none; border-top: 1px solid var(--border); }
+    .timeline-zone { height: 128px; padding: 6px 10px; }
+    .proj-title-input { width: 95px; }
+  }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="brand">WON <span>STUDIO ENGINE</span></div>
-  <div id="status">영상 또는 이미지를 불러와 시작하세요</div>
-  <div class="header-btns">
+  <div class="left-head">
+    <div class="brand">WON</div>
+    <button onclick="openProjectModal()">📁 프로젝트</button>
+    <input type="text" id="projNameInput" class="proj-title-input" value="제목 없는 프로젝트" onchange="saveCurrentProject()">
+  </div>
+  <div class="head-actions">
     <input type="file" id="mainMediaInput" accept="video/*,image/*" hidden>
     <input type="file" id="bgMediaInput" accept="video/*,image/*" hidden>
     <input type="file" id="audioInput" accept="audio/*" hidden>
-    <button onclick="document.getElementById('mainMediaInput').click()">+ 메인 영상</button>
-    <button onclick="document.getElementById('bgMediaInput').click()">+ 대체 배경(크로마/AI용)</button>
+    <button onclick="document.getElementById('mainMediaInput').click()">+ 영상/사진</button>
+    <button onclick="document.getElementById('bgMediaInput').click()">+ 배경</button>
     <button onclick="document.getElementById('audioInput').click()">+ BGM</button>
-    <button class="primary" onclick="exportRender()">60FPS 렌더링 내보내기</button>
+    <button class="primary" onclick="exportVideo()">내보내기</button>
   </div>
 </header>
 
-<div class="main-grid">
-  <div class="left-panel">
-    <div class="card">
-      <div class="card-title">초보용 원클릭 마스터 프리셋</div>
-      <div class="row">
-        <button style="flex:1" onclick="applyPreset('proEdit')">프로 하이라이트</button>
-        <button style="flex:1" onclick="applyPreset('cinema')">시네마틱 룩</button>
-      </div>
-      <div class="row">
-        <button style="flex:1" onclick="applyPreset('velocity')">모션 속도감</button>
-        <button style="flex:1" onclick="applyPreset('reset')">전체 초기화</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">
-        <span>AI 배경 제거 (실시간 세그멘테이션)</span>
-        <button id="aiBgBtn" onclick="toggleAiBg()">OFF</button>
-      </div>
-      <div class="col">
-        <label><span>AI 마스크 경계 부드러움</span><span id="lbl-aiFeather">4px</span></label>
-        <input type="range" id="aiFeather" min="0" max="15" value="4" oninput="syncUI()">
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">
-        <span>스튜디오 정밀 크로마키 (YCbCr + 스필제거)</span>
-        <button id="chromaBtn" onclick="toggleChroma()">OFF</button>
-      </div>
-      <div class="row">
-        <label style="flex:1">키 색상 추출</label>
-        <input type="color" id="chromaColor" value="#00ff00" oninput="syncUI()">
-        <button onclick="pickScreenColor()">스포이드</button>
-      </div>
-      <div class="col">
-        <label><span>색상 허용 범위 (Similarity)</span><span id="lbl-chromaSim">0.28</span></label>
-        <input type="range" id="chromaSim" min="0.05" max="0.75" step="0.01" value="0.28" oninput="syncUI()">
-      </div>
-      <div class="col">
-        <label><span>경계 페더링 (Smoothness)</span><span id="lbl-chromaSmooth">0.12</span></label>
-        <input type="range" id="chromaSmooth" min="0.01" max="0.40" step="0.01" value="0.12" oninput="syncUI()">
-      </div>
-      <div class="col">
-        <label><span>잔여 컬러 스필 억제 (Spill Suppression)</span><span id="lbl-chromaSpill">0.85</span></label>
-        <input type="range" id="chromaSpill" min="0" max="1" step="0.05" value="0.85" oninput="syncUI()">
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">
-        <span>광학 모션 블러 (Directional & Zoom Blur)</span>
-        <button id="blurBtn" onclick="toggleBlur()">OFF</button>
-      </div>
-      <div class="col">
-        <label><span>셔터 앵글 강도 (Blur Samples)</span><span id="lbl-blurStrength">0.65</span></label>
-        <input type="range" id="blurStrength" min="0.1" max="1.5" step="0.05" value="0.65" oninput="syncUI()">
-      </div>
-    </div>
-  </div>
-
-  <div class="viewport">
-    <div class="canvas-wrap" id="canvasWrap">
+<div class="workspace">
+  <div class="viewport-zone">
+    <div class="canvas-frame">
       <canvas id="outCanvas" width="1280" height="720"></canvas>
     </div>
-    <div class="transport">
-      <button id="playBtn" onclick="togglePlay()">▶ 재생</button>
-      <span id="timeText" style="font-size:12px; font-variant-numeric:tabular-nums;">00:00.0 / 00:00.0</span>
-      <input type="range" id="scrubber" min="0" max="1000" value="0" style="width:260px;" oninput="scrubTo(this.value)">
+    <div class="transport-bar">
+      <button id="playBtn" onclick="togglePlay()">▶</button>
+      <span id="timeText" style="font-size:11px; font-variant-numeric:tabular-nums;">00:00.0 / 00:00.0</span>
+      <input type="range" id="scrubber" min="0" max="1000" value="0" oninput="scrubTo(this.value)">
     </div>
   </div>
 
-  <div class="right-panel">
-    <div class="card">
-      <div class="card-title">
-        <span>키프레임 애니메이션 & 자막 스타일</span>
-        <button class="kf-btn" onclick="addKeyframe()">◆ 현재 시점 키프레임 추가</button>
-      </div>
-      <input type="text" id="subText" placeholder="자막 텍스트 입력..." oninput="syncUI()">
-      <div class="row">
-        <div class="col">
-          <label><span>글자 색상 (키프레임 보간)</span></label>
-          <div class="row">
-            <input type="color" id="subColor" value="#00f0ff" oninput="syncUI()">
-            <select id="subFont" onchange="syncUI()">
-              <option value="900">굵은 타이틀</option>
-              <option value="700">모던 산세리프</option>
-              <option value="italic 800">시네마 이탤릭</option>
-            </select>
+  <div class="inspector-zone">
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchTab('tab-easy', this)">원클릭 프로</button>
+      <button class="tab-btn" onclick="switchTab('tab-key', this)">AI·크로마키</button>
+      <button class="tab-btn" onclick="switchTab('tab-text', this)">자막·키프레임</button>
+      <button class="tab-btn" onclick="switchTab('tab-cam', this)">모션·색보정</button>
+    </div>
+
+    <div class="tab-content">
+      <!-- TAB 1: 초보용 원클릭 프로 -->
+      <div id="tab-easy" class="tab-pane active">
+        <div class="card">
+          <div class="card-head">원클릭 마스터 스타일 (초보 추천)</div>
+          <div class="card-sub">복잡한 수치 조절 없이 버튼 하나로 색보정, 모션 블러, 속도감, 비네팅을 자동 세팅합니다.</div>
+          <div class="chip-grid">
+            <button class="chip-btn" onclick="applyPreset('highlight')">
+              <strong>⚡ 하이라이트 프로</strong>
+              <span>고대비 + 비트 줌 + 모션블러</span>
+            </button>
+            <button class="chip-btn" onclick="applyPreset('cinema')">
+              <strong>🎬 시네마틱 필름</strong>
+              <span>영화 색감 + 레터박스 + 비네팅</span>
+            </button>
+            <button class="chip-btn" onclick="applyPreset('cyber')">
+              <strong>🌌 사이버 글리치</strong>
+              <span>네온 채도 + RGB 색수차 분리</span>
+            </button>
+            <button class="chip-btn" onclick="applyPreset('reset')">
+              <strong>↺ 원본 초기화</strong>
+              <span>모든 효과 및 키프레임 리셋</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">고급 시네마틱 효과 토글</div>
+          <div class="chip-grid">
+            <button class="chip-btn" id="btn-blur" onclick="toggleOpt('blur')">
+              <strong>💨 광학 모션 블러</strong>
+              <span>움직임에 따른 8중 잔상</span>
+            </button>
+            <button class="chip-btn" id="btn-beatSync" onclick="toggleOpt('beatSync')">
+              <strong>🎵 BGM 비트 자동 줌</strong>
+              <span>저음 비트에 맞춰 화면 펄스</span>
+            </button>
+            <button class="chip-btn" id="btn-rgbSplit" onclick="toggleOpt('rgbSplit')">
+              <strong>🌈 RGB 색수차 분리</strong>
+              <span>타격감 있는 채널 어긋남</span>
+            </button>
+            <button class="chip-btn" id="btn-vignette" onclick="toggleOpt('vignette')">
+              <strong>🌑 시네마 비네팅</strong>
+              <span>외곽 어둡게 하여 피사체 집중</span>
+            </button>
+            <button class="chip-btn" id="btn-letterbox" onclick="toggleOpt('letterbox')">
+              <strong>🎞️ 영화관 레터박스</strong>
+              <span>상하단 시네마 와이드 바</span>
+            </button>
+            <button class="chip-btn" id="btn-autoVelocity" onclick="toggleOpt('autoVelocity')">
+              <strong>🚀 자동 줌 램핑</strong>
+              <span>시작·끝 부드러운 가속 줌</span>
+            </button>
           </div>
         </div>
       </div>
-      <div class="row">
-        <div class="col">
-          <label><span>자막 X 위치</span><span id="lbl-subX">50%</span></label>
-          <input type="range" id="subX" min="5" max="95" value="50" oninput="syncUI()">
-        </div>
-        <div class="col">
-          <label><span>자막 Y 위치</span><span id="lbl-subY">85%</span></label>
-          <input type="range" id="subY" min="10" max="95" value="85" oninput="syncUI()">
-        </div>
-      </div>
-      <div class="col">
-        <label><span>자막 크기</span><span id="lbl-subSize">54px</span></label>
-        <input type="range" id="subSize" min="20" max="140" value="54" oninput="syncUI()">
-      </div>
-    </div>
 
-    <div class="card">
-      <div class="card-title">카메라 트랜스폼 (키프레임 연동)</div>
-      <div class="col">
-        <label><span>줌 배율 (Scale)</span><span id="lbl-camZoom">1.00x</span></label>
-        <input type="range" id="camZoom" min="0.5" max="2.5" step="0.01" value="1.0" oninput="syncUI()">
-      </div>
-      <div class="row">
-        <div class="col">
-          <label><span>패닝 X</span><span id="lbl-camX">0px</span></label>
-          <input type="range" id="camX" min="-400" max="400" value="0" oninput="syncUI()">
+      <!-- TAB 2: AI 배경제거 & 정밀 크로마키 -->
+      <div id="tab-key" class="tab-pane">
+        <div class="card">
+          <div class="card-head">
+            <span>AI 배경 제거 (크로마키 천 불필요)</span>
+            <button id="btn-aiBg" onclick="toggleOpt('aiBg')">OFF</button>
+          </div>
+          <div class="card-sub">일반 영상에서도 AI가 인물을 자동 분리합니다. 상단 <b>+ 배경</b> 버튼으로 뒤 배경을 넣으세요.</div>
+          <div class="row">
+            <button id="btn-aiGlow" style="flex:1" onclick="toggleOpt('aiGlow')">인물 외곽 네온 후광: OFF</button>
+            <input type="color" id="aiGlowColor" value="#00f0ff" oninput="syncUI()">
+          </div>
+          <button class="adv-toggle" onclick="toggleAdv('adv-ai')">세부 경계 설정 열기/닫기</button>
+          <div id="adv-ai" class="adv-box">
+            <div class="col">
+              <label><span>AI 마스크 경계 부드러움</span><span id="lbl-aiFeather">4px</span></label>
+              <input type="range" id="aiFeather" min="0" max="15" value="4" oninput="syncUI()">
+            </div>
+          </div>
         </div>
-        <div class="col">
-          <label><span>패닝 Y</span><span id="lbl-camY">0px</span></label>
-          <input type="range" id="camY" min="-300" max="300" value="0" oninput="syncUI()">
-        </div>
-      </div>
-      <div class="col">
-        <label><span>회전 (Rotation)</span><span id="lbl-camRot">0°</span></label>
-        <input type="range" id="camRot" min="-45" max="45" value="0" oninput="syncUI()">
-      </div>
-    </div>
 
-    <div class="card">
-      <div class="card-title">색보정 & 비트 반응</div>
-      <div class="row">
-        <div class="col">
-          <label><span>대비</span><span id="lbl-contrast">100%</span></label>
-          <input type="range" id="contrast" min="50" max="170" value="100" oninput="syncUI()">
-        </div>
-        <div class="col">
-          <label><span>채도</span><span id="lbl-saturate">100%</span></label>
-          <input type="range" id="saturate" min="0" max="200" value="100" oninput="syncUI()">
+        <div class="card">
+          <div class="card-head">
+            <span>스튜디오 정밀 크로마키 (YCbCr 엔진)</span>
+            <button id="btn-chroma" onclick="toggleOpt('chroma')">OFF</button>
+          </div>
+          <div class="row">
+            <button class="primary" style="flex:1" onclick="autoDetectChroma()">✨ 원클릭 자동 배경색 감지</button>
+            <button onclick="startColorPick()">스포이드</button>
+            <input type="color" id="chromaColor" value="#00ff00" oninput="syncUI()">
+          </div>
+          <button class="adv-toggle" onclick="toggleAdv('adv-chroma')">세부 크로마키 설정 열기/닫기</button>
+          <div id="adv-chroma" class="adv-box">
+            <div class="col">
+              <label><span>색상 허용 범위 (Similarity)</span><span id="lbl-chromaSim">0.28</span></label>
+              <input type="range" id="chromaSim" min="0.05" max="0.75" step="0.01" value="0.28" oninput="syncUI()">
+            </div>
+            <div class="col">
+              <label><span>경계 페더링 (Smoothness)</span><span id="lbl-chromaSmooth">0.12</span></label>
+              <input type="range" id="chromaSmooth" min="0.01" max="0.40" step="0.01" value="0.12" oninput="syncUI()">
+            </div>
+            <div class="col">
+              <label><span>초록/파랑 반사광 억제 (Spill)</span><span id="lbl-chromaSpill">0.88</span></label>
+              <input type="range" id="chromaSpill" min="0" max="1" step="0.05" value="0.88" oninput="syncUI()">
+            </div>
+          </div>
         </div>
       </div>
-      <button id="beatBtn" onclick="toggleBeat()">오디오 비트 자동 줌 & 블러: OFF</button>
+
+      <!-- TAB 3: 자막 & 키프레임 글자색 -->
+      <div id="tab-text" class="tab-pane">
+        <div class="card">
+          <div class="card-head">
+            <span>키프레임 애니메이션 (글자색·위치·줌)</span>
+            <button class="kf-btn" onclick="addKeyframe()">◆ 키프레임 추가</button>
+          </div>
+          <div class="card-sub">타임라인을 움직인 뒤 색상이나 줌을 바꾸고 <b>◆ 키프레임 추가</b>를 누르면 시간에 따라 색과 움직임이 자동 변환됩니다.</div>
+          <input type="text" id="subText" placeholder="화면에 넣을 자막 입력..." oninput="syncUI()">
+          <div class="row">
+            <label style="flex:1">현재 시점 글자 색상</label>
+            <input type="color" id="subColor" value="#00f0ff" oninput="syncUI()">
+            <select id="subStyle" style="width:140px" onchange="syncUI()">
+              <option value="stroke">외곽선 + 그림자</option>
+              <option value="neon">사이버 네온 글로우</option>
+              <option value="box">시네마 자막 박스</option>
+            </select>
+          </div>
+          <div class="row">
+            <div class="col">
+              <label><span>가로 위치 (X)</span><span id="lbl-subX">50%</span></label>
+              <input type="range" id="subX" min="5" max="95" value="50" oninput="syncUI()">
+            </div>
+            <div class="col">
+              <label><span>세로 위치 (Y)</span><span id="lbl-subY">84%</span></label>
+              <input type="range" id="subY" min="10" max="95" value="84" oninput="syncUI()">
+            </div>
+          </div>
+          <div class="col">
+            <label><span>글자 크기</span><span id="lbl-subSize">56px</span></label>
+            <input type="range" id="subSize" min="20" max="150" value="56" oninput="syncUI()">
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: 모션 3D & 정밀 색보정 -->
+      <div id="tab-cam" class="tab-pane">
+        <div class="card">
+          <div class="card-head">
+            <span>카메라 트랜스폼 & 3D 원근 기울기</span>
+            <button class="kf-btn" onclick="addKeyframe()">◆ 키프레임</button>
+          </div>
+          <div class="col">
+            <label><span>줌 배율 (Scale)</span><span id="lbl-camZoom">1.00x</span></label>
+            <input type="range" id="camZoom" min="0.5" max="2.5" step="0.01" value="1.0" oninput="syncUI()">
+          </div>
+          <div class="row">
+            <div class="col">
+              <label><span>패닝 X</span><span id="lbl-camX">0px</span></label>
+              <input type="range" id="camX" min="-400" max="400" value="0" oninput="syncUI()">
+            </div>
+            <div class="col">
+              <label><span>패닝 Y</span><span id="lbl-camY">0px</span></label>
+              <input type="range" id="camY" min="-300" max="300" value="0" oninput="syncUI()">
+            </div>
+          </div>
+          <div class="row">
+            <div class="col">
+              <label><span>회전 (Rotate)</span><span id="lbl-camRot">0°</span></label>
+              <input type="range" id="camRot" min="-45" max="45" value="0" oninput="syncUI()">
+            </div>
+            <div class="col">
+              <label><span>3D 기울기 (Skew)</span><span id="lbl-camTilt">0°</span></label>
+              <input type="range" id="camTilt" min="-25" max="25" value="0" oninput="syncUI()">
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">시네마 색보정 (Color Grading)</div>
+          <div class="row">
+            <div class="col">
+              <label><span>밝기</span><span id="lbl-brightness">100%</span></label>
+              <input type="range" id="brightness" min="50" max="150" value="100" oninput="syncUI()">
+            </div>
+            <div class="col">
+              <label><span>대비</span><span id="lbl-contrast">100%</span></label>
+              <input type="range" id="contrast" min="50" max="180" value="100" oninput="syncUI()">
+            </div>
+          </div>
+          <div class="row">
+            <div class="col">
+              <label><span>채도</span><span id="lbl-saturate">100%</span></label>
+              <input type="range" id="saturate" min="0" max="200" value="100" oninput="syncUI()">
+            </div>
+            <div class="col">
+              <label><span>색온도 (Hue)</span><span id="lbl-hue">0°</span></label>
+              <input type="range" id="hue" min="-180" max="180" value="0" oninput="syncUI()">
+            </div>
+          </div>
+          <div class="col">
+            <label><span>모션 블러 강도</span><span id="lbl-blurStrength">0.75</span></label>
+            <input type="range" id="blurStrength" min="0.1" max="1.5" step="0.05" value="0.75" oninput="syncUI()">
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </div>
 
-<div class="timeline-area">
-  <div style="display:flex; justify-content:space-between; align-items:center;">
-    <span style="font-size:11px; color:var(--muted); font-weight:700;">KEYFRAME & MULTI-TRACK TIMELINE (클릭하여 시점 이동 / ◆ 마커로 색상·위치·줌 자동 보간)</span>
-    <span style="font-size:11px; color:var(--kf-color);" id="kfCount">등록된 키프레임: 0개</span>
+<div class="timeline-zone">
+  <div class="tl-top">
+    <span id="statusText">준비 완료 — 영상이나 사진을 불러오세요</span>
+    <span style="color:var(--kf)" id="kfCountText">키프레임: 0개</span>
   </div>
-  <div class="ruler-wrap" id="timelineRuler" onclick="clickTimeline(event)">
+  <div class="ruler" id="ruler" onclick="clickRuler(event)">
     <div class="playhead" id="playhead" style="left:0%"></div>
-    <div id="kfMarkers"></div>
+    <div id="kfDots"></div>
   </div>
-  <div class="track-row">
-    <div class="track-fill" id="vTrackFill" style="width:0%"></div>
-    <span style="z-index:2">V1 // MAIN LAYER (크로마키 / AI 누끼 / 모션블러 적용)</span>
+  <div class="track-bar-wrap">
+    <div class="track-progress" id="trackProgress" style="width:0%"></div>
+    <span style="z-index:2">V1 // MAIN TRACK (자동 저장 활성화됨)</span>
   </div>
-  <div class="kf-list" id="kfList"></div>
+  <div class="kf-chips" id="kfChipList"></div>
+</div>
+
+<!-- 프로젝트 매니저 모달 -->
+<div class="modal-backdrop" id="projModal">
+  <div class="modal">
+    <div class="modal-head">
+      <strong style="font-size:15px; color:var(--accent);">WON 프로젝트 보관함</strong>
+      <button onclick="closeProjectModal()">닫기 ✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="new-proj-card" onclick="createNewProject()">
+        <div>
+          <div style="font-size:15px; font-weight:800; color:var(--accent);">+ 새 프로젝트 만들기</div>
+          <div style="font-size:12px; color:var(--muted); margin-top:3px;">깨끗한 캔버스에서 새로운 영상·모션 편집을 시작합니다</div>
+        </div>
+        <span style="font-size:22px; color:var(--accent);">→</span>
+      </div>
+      <div style="font-size:12px; font-weight:700; color:var(--muted); margin-top:4px;">저장된 프로젝트 목록</div>
+      <div class="proj-grid" id="projectGrid"></div>
+    </div>
+  </div>
 </div>
 
 <video id="mainVid" playsinline crossorigin="anonymous" hidden></video>
@@ -291,10 +459,8 @@
 <script>
 const outCanvas = document.getElementById('outCanvas');
 const ctx = outCanvas.getContext('2d', { willReadFrequently: true });
-
 const workCanvas = document.createElement('canvas');
 const workCtx = workCanvas.getContext('2d', { willReadFrequently: true });
-
 const maskCanvas = document.createElement('canvas');
 const maskCtx = maskCanvas.getContext('2d');
 
@@ -307,43 +473,207 @@ let bgImg = null;
 let isImageMode = false;
 let imageDuration = 10.0;
 let virtualTime = 0;
-let lastFrameTime = 0;
+let lastTick = 0;
 let isPlaying = false;
 let isExporting = false;
 let isPickingColor = false;
+
+let currentMainBlob = null;
+let currentBgBlob = null;
+let currentAudioBlob = null;
 
 let audioCtx, analyser, freqData;
 let selfieSegmentation = null;
 let latestSegMask = null;
 let aiBusy = false;
 
-const cfg = {
+let currentProjectId = 'proj_' + Date.now();
+let db = null;
+
+const defaultCfg = () => ({
   aiBg: false,
+  aiGlow: false,
+  aiGlowColor: '#00f0ff',
   aiFeather: 4,
   chroma: false,
   chromaColor: '#00ff00',
   chromaSim: 0.28,
   chromaSmooth: 0.12,
-  chromaSpill: 0.85,
+  chromaSpill: 0.88,
   blur: false,
-  blurStrength: 0.65,
+  blurStrength: 0.75,
   beatSync: false,
+  rgbSplit: false,
+  vignette: false,
+  letterbox: false,
+  autoVelocity: false,
+  brightness: 100,
   contrast: 100,
   saturate: 100,
+  hue: 0,
   subText: '',
   subColor: '#00f0ff',
-  subFont: '900',
+  subStyle: 'stroke',
   subX: 50,
-  subY: 85,
-  subSize: 54,
+  subY: 84,
+  subSize: 56,
   camZoom: 1.0,
   camX: 0,
   camY: 0,
-  camRot: 0
-};
+  camRot: 0,
+  camTilt: 0
+});
 
-let prevCam = { zoom: 1.0, x: 0, y: 0, rot: 0 };
+let cfg = defaultCfg();
 let keyframes = [];
+let prevCam = { zoom: 1.0, x: 0, y: 0, rot: 0, tilt: 0 };
+
+function initDB() {
+  return new Promise((resolve) => {
+    const req = indexedDB.open('WON_STUDIO_DB', 1);
+    req.onupgradeneeded = (e) => {
+      const database = e.target.result;
+      if (!database.objectStoreNames.contains('projects')) {
+        database.createObjectStore('projects', { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = (e) => {
+      db = e.target.result;
+      resolve();
+    };
+    req.onerror = () => resolve();
+  });
+}
+
+async function saveCurrentProject() {
+  if (!db) return;
+  const name = document.getElementById('projNameInput').value.trim() || '제목 없는 프로젝트';
+  let thumb = '';
+  try { thumb = outCanvas.toDataURL('image/jpeg', 0.5); } catch (e) {}
+
+  const record = {
+    id: currentProjectId,
+    name,
+    updatedAt: Date.now(),
+    thumb,
+    cfg: JSON.parse(JSON.stringify(cfg)),
+    keyframes: JSON.parse(JSON.stringify(keyframes)),
+    mainBlob: currentMainBlob,
+    bgBlob: currentBgBlob,
+    audioBlob: currentAudioBlob
+  };
+  const tx = db.transaction('projects', 'readwrite');
+  tx.objectStore('projects').put(record);
+}
+
+async function openProjectModal() {
+  document.getElementById('projModal').classList.add('open');
+  if (!db) return;
+  const tx = db.transaction('projects', 'readonly');
+  const req = tx.objectStore('projects').getAll();
+  req.onsuccess = () => {
+    const list = req.result.sort((a, b) => b.updatedAt - a.updatedAt);
+    const grid = document.getElementById('projectGrid');
+    grid.innerHTML = '';
+    if (list.length === 0) {
+      grid.innerHTML = '<div style="font-size:12px; color:var(--muted);">아직 저장된 프로젝트가 없습니다.</div>';
+      return;
+    }
+    list.forEach(p => {
+      const dateStr = new Date(p.updatedAt).toLocaleDateString('ko-KR', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      const card = document.createElement('div');
+      card.className = 'proj-item';
+      card.innerHTML = `
+        <img class="proj-thumb" src="${p.thumb || ''}" alt="">
+        <div class="proj-info">
+          <div class="proj-name">${p.name}</div>
+          <div class="proj-meta">
+            <span>${dateStr}</span>
+            <button class="danger" style="padding:2px 6px; font-size:10px;" onclick="deleteProject(event, '${p.id}')">삭제</button>
+          </div>
+        </div>
+      `;
+      card.onclick = () => loadProject(p.id);
+      grid.appendChild(card);
+    });
+  };
+}
+
+function closeProjectModal() {
+  document.getElementById('projModal').classList.remove('open');
+}
+
+function deleteProject(e, id) {
+  e.stopPropagation();
+  if (!db) return;
+  const tx = db.transaction('projects', 'readwrite');
+  tx.objectStore('projects').delete(id).onsuccess = () => openProjectModal();
+}
+
+function createNewProject() {
+  currentProjectId = 'proj_' + Date.now();
+  document.getElementById('projNameInput').value = '새 프로젝트 ' + new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+  cfg = defaultCfg();
+  keyframes = [];
+  currentMainBlob = null;
+  currentBgBlob = null;
+  currentAudioBlob = null;
+  mainImg = null;
+  bgImg = null;
+  isImageMode = false;
+  virtualTime = 0;
+  mainVid.removeAttribute('src');
+  bgVid.removeAttribute('src');
+  bgmAudio.removeAttribute('src');
+  ctx.clearRect(0, 0, outCanvas.width, outCanvas.height);
+  applyCfgToDOM();
+  refreshKeyframeUI();
+  closeProjectModal();
+  document.getElementById('statusText').innerText = '새 프로젝트가 생성되었습니다. 영상이나 사진을 불러오세요.';
+}
+
+function loadProject(id) {
+  if (!db) return;
+  const tx = db.transaction('projects', 'readonly');
+  tx.objectStore('projects').get(id).onsuccess = async (e) => {
+    const p = e.target.result;
+    if (!p) return;
+    currentProjectId = p.id;
+    document.getElementById('projNameInput').value = p.name;
+    cfg = { ...defaultCfg(), ...p.cfg };
+    keyframes = p.keyframes || [];
+    currentMainBlob = p.mainBlob || null;
+    currentBgBlob = p.bgBlob || null;
+    currentAudioBlob = p.audioBlob || null;
+
+    applyCfgToDOM();
+    refreshKeyframeUI();
+    if (cfg.aiBg) initAI();
+
+    if (currentMainBlob) await loadMainFromBlob(currentMainBlob);
+    else { mainVid.removeAttribute('src'); mainImg = null; ctx.clearRect(0, 0, outCanvas.width, outCanvas.height); }
+
+    if (currentBgBlob) loadBgFromBlob(currentBgBlob);
+    else { bgVid.removeAttribute('src'); bgImg = null; }
+
+    if (currentAudioBlob) loadAudioFromBlob(currentAudioBlob);
+    else bgmAudio.removeAttribute('src');
+
+    closeProjectModal();
+    document.getElementById('statusText').innerText = `프로젝트 불러옴: ${p.name}`;
+  };
+}
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-pane').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function toggleAdv(id) {
+  document.getElementById(id).classList.toggle('open');
+}
 
 function initAI() {
   if (selfieSegmentation || typeof SelfieSegmentation === 'undefined') return;
@@ -358,38 +688,36 @@ function initAI() {
   });
 }
 
-document.getElementById('mainMediaInput').addEventListener('change', (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const url = URL.createObjectURL(file);
-  if (file.type.startsWith('image/')) {
-    isImageMode = true;
-    mainVid.removeAttribute('src');
-    mainImg = new Image();
-    mainImg.onload = () => {
-      setCanvasResolution(mainImg.naturalWidth, mainImg.naturalHeight);
-      virtualTime = 0;
-      document.getElementById('status').innerText = `이미지 로드: ${file.name} (10초 모션 타임라인)`;
-      renderPipeline();
-    };
-    mainImg.src = url;
-  } else {
-    isImageMode = false;
-    mainImg = null;
-    mainVid.src = url;
-    mainVid.onloadedmetadata = () => {
-      setCanvasResolution(mainVid.videoWidth, mainVid.videoHeight);
-      document.getElementById('status').innerText = `영상 로드: ${file.name} (${outCanvas.width}x${outCanvas.height})`;
-      renderPipeline();
-    };
-  }
-});
+function loadMainFromBlob(blob) {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(blob);
+    if (blob.type.startsWith('image/')) {
+      isImageMode = true;
+      mainVid.removeAttribute('src');
+      mainImg = new Image();
+      mainImg.onload = () => {
+        setResolution(mainImg.naturalWidth, mainImg.naturalHeight);
+        virtualTime = 0;
+        renderPipeline();
+        resolve();
+      };
+      mainImg.src = url;
+    } else {
+      isImageMode = false;
+      mainImg = null;
+      mainVid.src = url;
+      mainVid.onloadedmetadata = () => {
+        setResolution(mainVid.videoWidth, mainVid.videoHeight);
+        renderPipeline();
+        resolve();
+      };
+    }
+  });
+}
 
-document.getElementById('bgMediaInput').addEventListener('change', (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const url = URL.createObjectURL(file);
-  if (file.type.startsWith('image/')) {
+function loadBgFromBlob(blob) {
+  const url = URL.createObjectURL(blob);
+  if (blob.type.startsWith('image/')) {
     bgVid.removeAttribute('src');
     bgImg = new Image();
     bgImg.onload = () => renderPipeline();
@@ -399,13 +727,10 @@ document.getElementById('bgMediaInput').addEventListener('change', (e) => {
     bgVid.src = url;
     bgVid.onloadeddata = () => { if (isPlaying) bgVid.play(); renderPipeline(); };
   }
-  document.getElementById('status').innerText = `대체 배경 적용됨: ${file.name}`;
-});
+}
 
-document.getElementById('audioInput').addEventListener('change', (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  bgmAudio.src = URL.createObjectURL(file);
+function loadAudioFromBlob(blob) {
+  bgmAudio.src = URL.createObjectURL(blob);
   if (!audioCtx) {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     const src = audioCtx.createMediaElementSource(bgmAudio);
@@ -415,10 +740,36 @@ document.getElementById('audioInput').addEventListener('change', (e) => {
     analyser.connect(audioCtx.destination);
     freqData = new Uint8Array(analyser.frequencyBinCount);
   }
-  document.getElementById('status').innerText = `BGM 로드: ${file.name}`;
+}
+
+document.getElementById('mainMediaInput').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  currentMainBlob = file;
+  await loadMainFromBlob(file);
+  document.getElementById('statusText').innerText = `미디어 로드됨: ${file.name}`;
+  saveCurrentProject();
 });
 
-function setCanvasResolution(w, h) {
+document.getElementById('bgMediaInput').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  currentBgBlob = file;
+  loadBgFromBlob(file);
+  document.getElementById('statusText').innerText = `배경 적용됨: ${file.name}`;
+  saveCurrentProject();
+});
+
+document.getElementById('audioInput').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  currentAudioBlob = file;
+  loadAudioFromBlob(file);
+  document.getElementById('statusText').innerText = `BGM 적용됨: ${file.name}`;
+  saveCurrentProject();
+});
+
+function setResolution(w, h) {
   const maxW = 1280;
   const scale = w > maxW ? maxW / w : 1;
   outCanvas.width = Math.round(w * scale);
@@ -429,54 +780,46 @@ function setCanvasResolution(w, h) {
   maskCanvas.height = outCanvas.height;
 }
 
-function getDuration() {
-  return isImageMode ? imageDuration : (mainVid.duration || 0);
-}
-
-function getCurrentTime() {
-  return isImageMode ? virtualTime : (mainVid.currentTime || 0);
-}
+function getDuration() { return isImageMode ? imageDuration : (mainVid.duration || 0); }
+function getCurrentTime() { return isImageMode ? virtualTime : (mainVid.currentTime || 0); }
 
 function togglePlay() {
   if (!mainVid.src && !mainImg) return;
   if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-
   if (!isPlaying) {
     isPlaying = true;
-    lastFrameTime = performance.now();
+    lastTick = performance.now();
     if (!isImageMode) mainVid.play();
     if (bgVid.src) bgVid.play();
     if (bgmAudio.src) { bgmAudio.currentTime = getCurrentTime(); bgmAudio.play(); }
-    document.getElementById('playBtn').innerText = '⏸ 일시정지';
-    requestAnimationFrame(tick);
+    document.getElementById('playBtn').innerText = '⏸';
+    requestAnimationFrame(loop);
   } else {
     isPlaying = false;
     if (!isImageMode) mainVid.pause();
     if (bgVid.src) bgVid.pause();
     if (bgmAudio.src) bgmAudio.pause();
-    document.getElementById('playBtn').innerText = '▶ 재생';
+    document.getElementById('playBtn').innerText = '▶';
   }
 }
 
-function tick(now) {
+function loop(now) {
   if (!isPlaying && !isExporting) return;
-  const dt = (now - lastFrameTime) / 1000;
-  lastFrameTime = now;
-
+  const dt = (now - lastTick) / 1000;
+  lastTick = now;
   if (isImageMode) {
     virtualTime += dt;
     if (virtualTime >= imageDuration) {
       virtualTime = imageDuration;
       isPlaying = false;
-      document.getElementById('playBtn').innerText = '▶ 재생';
+      document.getElementById('playBtn').innerText = '▶';
     }
   } else if (mainVid.ended) {
     isPlaying = false;
-    document.getElementById('playBtn').innerText = '▶ 재생';
+    document.getElementById('playBtn').innerText = '▶';
   }
-
   renderPipeline();
-  if (isPlaying || isExporting) requestAnimationFrame(tick);
+  if (isPlaying || isExporting) requestAnimationFrame(loop);
 }
 
 function scrubTo(val) {
@@ -490,49 +833,48 @@ function scrubTo(val) {
   renderPipeline();
 }
 
-function clickTimeline(e) {
-  const rect = document.getElementById('timelineRuler').getBoundingClientRect();
-  const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-  scrubTo(ratio * 1000);
+function clickRuler(e) {
+  const rect = document.getElementById('ruler').getBoundingClientRect();
+  const r = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  scrubTo(r * 1000);
 }
 
-function toggleAiBg() {
-  cfg.aiBg = !cfg.aiBg;
-  const btn = document.getElementById('aiBgBtn');
-  btn.innerText = cfg.aiBg ? 'ON' : 'OFF';
-  btn.classList.toggle('active', cfg.aiBg);
-  if (cfg.aiBg) initAI();
+function toggleOpt(key) {
+  cfg[key] = !cfg[key];
+  if (key === 'aiBg' && cfg.aiBg) initAI();
+  applyCfgToDOM();
   renderPipeline();
+  saveCurrentProject();
 }
 
-function toggleChroma() {
-  cfg.chroma = !cfg.chroma;
-  const btn = document.getElementById('chromaBtn');
-  btn.innerText = cfg.chroma ? 'ON' : 'OFF';
-  btn.classList.toggle('active', cfg.chroma);
+function autoDetectChroma() {
+  if (!mainVid.src && !mainImg) return;
+  workCtx.clearRect(0, 0, workCanvas.width, workCanvas.height);
+  if (isImageMode && mainImg) workCtx.drawImage(mainImg, 0, 0, workCanvas.width, workCanvas.height);
+  else workCtx.drawImage(mainVid, 0, 0, workCanvas.width, workCanvas.height);
+
+  const pts = [
+    [10, 10], [workCanvas.width - 10, 10],
+    [10, workCanvas.height - 10], [workCanvas.width - 10, workCanvas.height - 10]
+  ];
+  let rSum = 0, gSum = 0, bSum = 0;
+  pts.forEach(([x, y]) => {
+    const p = workCtx.getImageData(x, y, 1, 1).data;
+    rSum += p[0]; gSum += p[1]; bSum += p[2];
+  });
+  const hex = '#' + [rSum/4, gSum/4, bSum/4].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+  cfg.chromaColor = hex;
+  cfg.chroma = true;
+  applyCfgToDOM();
   renderPipeline();
+  saveCurrentProject();
+  document.getElementById('statusText').innerText = `자동 크로마키 완료 (${hex})`;
 }
 
-function toggleBlur() {
-  cfg.blur = !cfg.blur;
-  const btn = document.getElementById('blurBtn');
-  btn.innerText = cfg.blur ? 'ON' : 'OFF';
-  btn.classList.toggle('active', cfg.blur);
-  renderPipeline();
-}
-
-function toggleBeat() {
-  cfg.beatSync = !cfg.beatSync;
-  const btn = document.getElementById('beatBtn');
-  btn.innerText = `오디오 비트 자동 줌 & 블러: ${cfg.beatSync ? 'ON' : 'OFF'}`;
-  btn.classList.toggle('active', cfg.beatSync);
-  renderPipeline();
-}
-
-function pickScreenColor() {
+function startColorPick() {
   isPickingColor = true;
   outCanvas.style.cursor = 'crosshair';
-  document.getElementById('status').innerText = '캔버스에서 제거할 배경 색상을 클릭하세요';
+  document.getElementById('statusText').innerText = '화면에서 제거할 배경색을 터치/클릭하세요';
 }
 
 outCanvas.addEventListener('click', (e) => {
@@ -540,49 +882,71 @@ outCanvas.addEventListener('click', (e) => {
   const rect = outCanvas.getBoundingClientRect();
   const x = Math.floor(((e.clientX - rect.left) / rect.width) * outCanvas.width);
   const y = Math.floor(((e.clientY - rect.top) / rect.height) * outCanvas.height);
-
   workCtx.clearRect(0, 0, workCanvas.width, workCanvas.height);
   if (isImageMode && mainImg) workCtx.drawImage(mainImg, 0, 0, workCanvas.width, workCanvas.height);
   else if (mainVid.src) workCtx.drawImage(mainVid, 0, 0, workCanvas.width, workCanvas.height);
-
   const p = workCtx.getImageData(x, y, 1, 1).data;
-  const hex = '#' + [p[0], p[1], p[2]].map(v => v.toString(16).padStart(2, '0')).join('');
-  document.getElementById('chromaColor').value = hex;
-  cfg.chromaColor = hex;
+  cfg.chromaColor = '#' + [p[0], p[1], p[2]].map(v => v.toString(16).padStart(2, '0')).join('');
+  cfg.chroma = true;
   isPickingColor = false;
   outCanvas.style.cursor = 'default';
-  document.getElementById('status').innerText = `크로마키 기준색 추출 완료: ${hex}`;
-  if (!cfg.chroma) toggleChroma();
-  else renderPipeline();
+  applyCfgToDOM();
+  renderPipeline();
+  saveCurrentProject();
 });
 
-function syncUI() {
-  cfg.aiFeather = parseInt(document.getElementById('aiFeather').value);
-  cfg.chromaColor = document.getElementById('chromaColor').value;
-  cfg.chromaSim = parseFloat(document.getElementById('chromaSim').value);
-  cfg.chromaSmooth = parseFloat(document.getElementById('chromaSmooth').value);
-  cfg.chromaSpill = parseFloat(document.getElementById('chromaSpill').value);
-  cfg.blurStrength = parseFloat(document.getElementById('blurStrength').value);
-  cfg.contrast = parseInt(document.getElementById('contrast').value);
-  cfg.saturate = parseInt(document.getElementById('saturate').value);
-  cfg.subText = document.getElementById('subText').value;
-  cfg.subColor = document.getElementById('subColor').value;
-  cfg.subFont = document.getElementById('subFont').value;
-  cfg.subX = parseFloat(document.getElementById('subX').value);
-  cfg.subY = parseFloat(document.getElementById('subY').value);
-  cfg.subSize = parseFloat(document.getElementById('subSize').value);
-  cfg.camZoom = parseFloat(document.getElementById('camZoom').value);
-  cfg.camX = parseFloat(document.getElementById('camX').value);
-  cfg.camY = parseFloat(document.getElementById('camY').value);
-  cfg.camRot = parseFloat(document.getElementById('camRot').value);
+function applyCfgToDOM() {
+  ['blur', 'beatSync', 'rgbSplit', 'vignette', 'letterbox', 'autoVelocity'].forEach(k => {
+    const btn = document.getElementById('btn-' + k);
+    if (btn) btn.classList.toggle('active', cfg[k]);
+  });
+  const aiBtn = document.getElementById('btn-aiBg');
+  aiBtn.innerText = cfg.aiBg ? 'ON' : 'OFF';
+  aiBtn.classList.toggle('active', cfg.aiBg);
 
+  const glowBtn = document.getElementById('btn-aiGlow');
+  glowBtn.innerText = `인물 외곽 네온 후광: ${cfg.aiGlow ? 'ON' : 'OFF'}`;
+  glowBtn.classList.toggle('active', cfg.aiGlow);
+
+  const chBtn = document.getElementById('btn-chroma');
+  chBtn.innerText = cfg.chroma ? 'ON' : 'OFF';
+  chBtn.classList.toggle('active', cfg.chroma);
+
+  document.getElementById('aiGlowColor').value = cfg.aiGlowColor;
+  document.getElementById('aiFeather').value = cfg.aiFeather;
+  document.getElementById('chromaColor').value = cfg.chromaColor;
+  document.getElementById('chromaSim').value = cfg.chromaSim;
+  document.getElementById('chromaSmooth').value = cfg.chromaSmooth;
+  document.getElementById('chromaSpill').value = cfg.chromaSpill;
+  document.getElementById('blurStrength').value = cfg.blurStrength;
+  document.getElementById('brightness').value = cfg.brightness;
+  document.getElementById('contrast').value = cfg.contrast;
+  document.getElementById('saturate').value = cfg.saturate;
+  document.getElementById('hue').value = cfg.hue;
+  document.getElementById('subText').value = cfg.subText;
+  document.getElementById('subColor').value = cfg.subColor;
+  document.getElementById('subStyle').value = cfg.subStyle;
+  document.getElementById('subX').value = cfg.subX;
+  document.getElementById('subY').value = cfg.subY;
+  document.getElementById('subSize').value = cfg.subSize;
+  document.getElementById('camZoom').value = cfg.camZoom;
+  document.getElementById('camX').value = cfg.camX;
+  document.getElementById('camY').value = cfg.camY;
+  document.getElementById('camRot').value = cfg.camRot;
+  document.getElementById('camTilt').value = cfg.camTilt;
+  updateLabels();
+}
+
+function updateLabels() {
   document.getElementById('lbl-aiFeather').innerText = `${cfg.aiFeather}px`;
   document.getElementById('lbl-chromaSim').innerText = cfg.chromaSim.toFixed(2);
   document.getElementById('lbl-chromaSmooth').innerText = cfg.chromaSmooth.toFixed(2);
   document.getElementById('lbl-chromaSpill').innerText = cfg.chromaSpill.toFixed(2);
   document.getElementById('lbl-blurStrength').innerText = cfg.blurStrength.toFixed(2);
+  document.getElementById('lbl-brightness').innerText = `${cfg.brightness}%`;
   document.getElementById('lbl-contrast').innerText = `${cfg.contrast}%`;
   document.getElementById('lbl-saturate').innerText = `${cfg.saturate}%`;
+  document.getElementById('lbl-hue').innerText = `${cfg.hue}°`;
   document.getElementById('lbl-subX').innerText = `${Math.round(cfg.subX)}%`;
   document.getElementById('lbl-subY').innerText = `${Math.round(cfg.subY)}%`;
   document.getElementById('lbl-subSize').innerText = `${Math.round(cfg.subSize)}px`;
@@ -590,8 +954,56 @@ function syncUI() {
   document.getElementById('lbl-camX').innerText = `${Math.round(cfg.camX)}px`;
   document.getElementById('lbl-camY').innerText = `${Math.round(cfg.camY)}px`;
   document.getElementById('lbl-camRot').innerText = `${Math.round(cfg.camRot)}°`;
+  document.getElementById('lbl-camTilt').innerText = `${Math.round(cfg.camTilt)}°`;
+}
 
+function syncUI() {
+  cfg.aiGlowColor = document.getElementById('aiGlowColor').value;
+  cfg.aiFeather = parseInt(document.getElementById('aiFeather').value);
+  cfg.chromaColor = document.getElementById('chromaColor').value;
+  cfg.chromaSim = parseFloat(document.getElementById('chromaSim').value);
+  cfg.chromaSmooth = parseFloat(document.getElementById('chromaSmooth').value);
+  cfg.chromaSpill = parseFloat(document.getElementById('chromaSpill').value);
+  cfg.blurStrength = parseFloat(document.getElementById('blurStrength').value);
+  cfg.brightness = parseInt(document.getElementById('brightness').value);
+  cfg.contrast = parseInt(document.getElementById('contrast').value);
+  cfg.saturate = parseInt(document.getElementById('saturate').value);
+  cfg.hue = parseInt(document.getElementById('hue').value);
+  cfg.subText = document.getElementById('subText').value;
+  cfg.subColor = document.getElementById('subColor').value;
+  cfg.subStyle = document.getElementById('subStyle').value;
+  cfg.subX = parseFloat(document.getElementById('subX').value);
+  cfg.subY = parseFloat(document.getElementById('subY').value);
+  cfg.subSize = parseFloat(document.getElementById('subSize').value);
+  cfg.camZoom = parseFloat(document.getElementById('camZoom').value);
+  cfg.camX = parseFloat(document.getElementById('camX').value);
+  cfg.camY = parseFloat(document.getElementById('camY').value);
+  cfg.camRot = parseFloat(document.getElementById('camRot').value);
+  cfg.camTilt = parseFloat(document.getElementById('camTilt').value);
+  updateLabels();
   if (!isPlaying) renderPipeline();
+  saveCurrentProject();
+}
+
+function applyPreset(name) {
+  if (name === 'highlight') {
+    cfg.contrast = 124; cfg.saturate = 132; cfg.brightness = 104;
+    cfg.blur = true; cfg.beatSync = true; cfg.vignette = true; cfg.autoVelocity = true;
+  } else if (name === 'cinema') {
+    cfg.contrast = 118; cfg.saturate = 82; cfg.brightness = 96;
+    cfg.letterbox = true; cfg.vignette = true; cfg.autoVelocity = true;
+  } else if (name === 'cyber') {
+    cfg.contrast = 135; cfg.saturate = 155; cfg.rgbSplit = true; cfg.beatSync = true;
+  } else if (name === 'reset') {
+    const keepText = cfg.subText;
+    cfg = defaultCfg();
+    cfg.subText = keepText;
+    keyframes = [];
+    refreshKeyframeUI();
+  }
+  applyCfgToDOM();
+  renderPipeline();
+  saveCurrentProject();
 }
 
 function addKeyframe() {
@@ -606,40 +1018,42 @@ function addKeyframe() {
     camZoom: cfg.camZoom,
     camX: cfg.camX,
     camY: cfg.camY,
-    camRot: cfg.camRot
+    camRot: cfg.camRot,
+    camTilt: cfg.camTilt
   });
   keyframes.sort((a, b) => a.time - b.time);
   refreshKeyframeUI();
   renderPipeline();
+  saveCurrentProject();
 }
 
 function deleteKeyframe(idx) {
   keyframes.splice(idx, 1);
   refreshKeyframeUI();
   renderPipeline();
+  saveCurrentProject();
 }
 
 function refreshKeyframeUI() {
   const dur = getDuration() || 1;
-  const markers = document.getElementById('kfMarkers');
-  const list = document.getElementById('kfList');
-  markers.innerHTML = '';
+  const dots = document.getElementById('kfDots');
+  const list = document.getElementById('kfChipList');
+  dots.innerHTML = '';
   list.innerHTML = '';
-  document.getElementById('kfCount').innerText = `등록된 키프레임: ${keyframes.length}개`;
+  document.getElementById('kfCountText').innerText = `키프레임: ${keyframes.length}개`;
 
   keyframes.forEach((kf, idx) => {
     const pct = (kf.time / dur) * 100;
     const dot = document.createElement('div');
-    dot.className = 'kf-diamond';
+    dot.className = 'kf-dot';
     dot.style.left = `${pct}%`;
-    dot.title = `${kf.time.toFixed(2)}s`;
     dot.onclick = (e) => { e.stopPropagation(); scrubTo((kf.time / dur) * 1000); };
-    markers.appendChild(dot);
+    dots.appendChild(dot);
 
     const chip = document.createElement('div');
     chip.className = 'kf-chip';
-    chip.innerHTML = `<span style="display:inline-block;width:10px;height:10px;background:${kf.subColor};border-radius:2px;"></span>
-      <span>${kf.time.toFixed(1)}s (Zoom ${kf.camZoom.toFixed(1)}x)</span>
+    chip.innerHTML = `<span style="width:9px;height:9px;background:${kf.subColor};display:inline-block;border-radius:2px;"></span>
+      <span>${kf.time.toFixed(1)}s</span>
       <button onclick="deleteKeyframe(${idx})">×</button>`;
     list.appendChild(chip);
   });
@@ -649,125 +1063,99 @@ function hexToRgb(hex) {
   const v = parseInt(hex.slice(1), 16);
   return { r: (v >> 16) & 255, g: (v >> 8) & 255, b: v & 255 };
 }
-
 function rgbToHex(r, g, b) {
   return '#' + [r, g, b].map(x => Math.round(x).toString(16).padStart(2, '0')).join('');
 }
+function easeInOut(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
 
-function easeInOutCubic(t) {
-  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-}
-
-function evaluateKeyframes(t) {
+function getInterpolatedState(t) {
   if (keyframes.length === 0) return { ...cfg };
   if (t <= keyframes[0].time) return { ...cfg, ...keyframes[0] };
   if (t >= keyframes[keyframes.length - 1].time) return { ...cfg, ...keyframes[keyframes.length - 1] };
 
   for (let i = 0; i < keyframes.length - 1; i++) {
-    const k1 = keyframes[i];
-    const k2 = keyframes[i + 1];
-    if (t >= k1.time && t <= k2.time) {
-      const rawRatio = (t - k1.time) / (k2.time - k1.time);
-      const r = easeInOutCubic(rawRatio);
-      const c1 = hexToRgb(k1.subColor);
-      const c2 = hexToRgb(k2.subColor);
-      const interpColor = rgbToHex(
-        c1.r + (c2.r - c1.r) * r,
-        c1.g + (c2.g - c1.g) * r,
-        c1.b + (c2.b - c1.b) * r
-      );
+    const a = keyframes[i], b = keyframes[i + 1];
+    if (t >= a.time && t <= b.time) {
+      const r = easeInOut((t - a.time) / (b.time - a.time));
+      const c1 = hexToRgb(a.subColor), c2 = hexToRgb(b.subColor);
       return {
         ...cfg,
-        subColor: interpColor,
-        subX: k1.subX + (k2.subX - k1.subX) * r,
-        subY: k1.subY + (k2.subY - k1.subY) * r,
-        subSize: k1.subSize + (k2.subSize - k1.subSize) * r,
-        camZoom: k1.camZoom + (k2.camZoom - k1.camZoom) * r,
-        camX: k1.camX + (k2.camX - k1.camX) * r,
-        camY: k1.camY + (k2.camY - k1.camY) * r,
-        camRot: k1.camRot + (k2.camRot - k1.camRot) * r
+        subColor: rgbToHex(c1.r + (c2.r - c1.r) * r, c1.g + (c2.g - c1.g) * r, c1.b + (c2.b - c1.b) * r),
+        subX: a.subX + (b.subX - a.subX) * r,
+        subY: a.subY + (b.subY - a.subY) * r,
+        subSize: a.subSize + (b.subSize - a.subSize) * r,
+        camZoom: a.camZoom + (b.camZoom - a.camZoom) * r,
+        camX: a.camX + (b.camX - a.camX) * r,
+        camY: a.camY + (b.camY - a.camY) * r,
+        camRot: a.camRot + (b.camRot - a.camRot) * r,
+        camTilt: (a.camTilt || 0) + ((b.camTilt || 0) - (a.camTilt || 0)) * r
       };
     }
   }
   return { ...cfg };
 }
 
-function applyStudioChromaKey(imageData) {
-  const data = imageData.data;
+function runChromaKey(imgData) {
+  const d = imgData.data;
   const key = hexToRgb(cfg.chromaColor);
-  const keyCb = -0.168736 * key.r - 0.331264 * key.g + 0.5 * key.b;
-  const keyCr = 0.5 * key.r - 0.418688 * key.g - 0.081312 * key.b;
-
+  const kCb = -0.168736 * key.r - 0.331264 * key.g + 0.5 * key.b;
+  const kCr = 0.5 * key.r - 0.418688 * key.g - 0.081312 * key.b;
   const sim = cfg.chromaSim * 255;
   const smooth = cfg.chromaSmooth * 255;
   const spill = cfg.chromaSpill;
-  const isGreenScreen = key.g > key.r && key.g > key.b;
+  const isGreen = key.g > key.r && key.g > key.b;
 
-  for (let i = 0; i < data.length; i += 4) {
-    const r = data[i];
-    const g = data[i + 1];
-    const b = data[i + 2];
-
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i + 1], b = d[i + 2];
     const cb = -0.168736 * r - 0.331264 * g + 0.5 * b;
     const cr = 0.5 * r - 0.418688 * g - 0.081312 * b;
-    const dist = Math.hypot(cb - keyCb, cr - keyCr);
+    const dist = Math.hypot(cb - kCb, cr - kCr);
 
     let alpha = 1.0;
-    if (dist < sim) {
-      alpha = 0.0;
-    } else if (dist < sim + smooth) {
-      alpha = (dist - sim) / smooth;
-      alpha = alpha * alpha * (3 - 2 * alpha);
+    if (dist < sim) alpha = 0;
+    else if (dist < sim + smooth) {
+      const x = (dist - sim) / smooth;
+      alpha = x * x * (3 - 2 * x);
     }
-
-    data[i + 3] = Math.round(data[i + 3] * alpha);
+    d[i + 3] = Math.round(d[i + 3] * alpha);
 
     if (alpha > 0 && spill > 0) {
-      if (isGreenScreen) {
-        const rbAvg = (r + b) * 0.5;
-        if (g > rbAvg) data[i + 1] = Math.round(g - (g - rbAvg) * spill);
+      if (isGreen) {
+        const avg = (r + b) * 0.5;
+        if (g > avg) d[i + 1] = Math.round(g - (g - avg) * spill);
       } else {
-        const rgAvg = (r + g) * 0.5;
-        if (b > rgAvg) data[i + 2] = Math.round(b - (b - rgAvg) * spill);
+        const avg = (r + g) * 0.5;
+        if (b > avg) d[i + 2] = Math.round(b - (b - avg) * spill);
       }
     }
   }
-  return imageData;
+  return imgData;
 }
 
-function getBassLevel() {
+function getBass() {
   if (!analyser || !cfg.beatSync) return 0;
   analyser.getByteFrequencyData(freqData);
-  let sum = 0;
-  for (let i = 0; i < 10; i++) sum += freqData[i];
-  return (sum / 10) / 255;
+  let s = 0;
+  for (let i = 0; i < 10; i++) s += freqData[i];
+  return (s / 10) / 255;
 }
 
 function renderPipeline() {
-  const w = outCanvas.width;
-  const h = outCanvas.height;
-  const t = getCurrentTime();
-  const dur = getDuration();
-  const active = evaluateKeyframes(t);
+  const w = outCanvas.width, h = outCanvas.height;
+  const t = getCurrentTime(), dur = getDuration();
+  const act = getInterpolatedState(t);
 
   if (cfg.aiBg && selfieSegmentation && !aiBusy) {
     const srcEl = isImageMode ? mainImg : (mainVid.readyState >= 2 ? mainVid : null);
-    if (srcEl) {
-      aiBusy = true;
-      selfieSegmentation.send({ image: srcEl });
-    }
+    if (srcEl) { aiBusy = true; selfieSegmentation.send({ image: srcEl }); }
   }
 
   workCtx.clearRect(0, 0, w, h);
-  if (isImageMode && mainImg) {
-    workCtx.drawImage(mainImg, 0, 0, w, h);
-  } else if (mainVid.src && mainVid.readyState >= 2) {
-    workCtx.drawImage(mainVid, 0, 0, w, h);
-  }
+  if (isImageMode && mainImg) workCtx.drawImage(mainImg, 0, 0, w, h);
+  else if (mainVid.src && mainVid.readyState >= 2) workCtx.drawImage(mainVid, 0, 0, w, h);
 
   if (cfg.chroma) {
-    const frame = workCtx.getImageData(0, 0, w, h);
-    workCtx.putImageData(applyStudioChromaKey(frame), 0, 0);
+    workCtx.putImageData(runChromaKey(workCtx.getImageData(0, 0, w, h)), 0, 0);
   }
 
   if (cfg.aiBg && latestSegMask) {
@@ -775,70 +1163,106 @@ function renderPipeline() {
     maskCtx.filter = `blur(${cfg.aiFeather}px)`;
     maskCtx.drawImage(latestSegMask, 0, 0, w, h);
     maskCtx.filter = 'none';
-
     workCtx.globalCompositeOperation = 'destination-in';
     workCtx.drawImage(maskCanvas, 0, 0, w, h);
     workCtx.globalCompositeOperation = 'source-over';
   }
 
   ctx.clearRect(0, 0, w, h);
+  if (bgImg) ctx.drawImage(bgImg, 0, 0, w, h);
+  else if (bgVid.src && bgVid.readyState >= 2) ctx.drawImage(bgVid, 0, 0, w, h);
 
-  if (bgImg) {
-    ctx.drawImage(bgImg, 0, 0, w, h);
-  } else if (bgVid.src && bgVid.readyState >= 2) {
-    ctx.drawImage(bgVid, 0, 0, w, h);
-  }
+  const bass = getBass();
+  let autoZ = 0;
+  if (cfg.autoVelocity && dur > 0) autoZ = Math.sin((t / dur) * Math.PI) * 0.14;
 
-  const bass = getBassLevel();
-  const curZoom = active.camZoom + Math.pow(bass, 2) * 0.16;
-  const curX = active.camX;
-  const curY = active.camY;
-  const curRot = active.camRot;
+  const curZ = act.camZoom + autoZ + Math.pow(bass, 2) * 0.16;
+  const curX = act.camX, curY = act.camY, curRot = act.camRot, curTilt = act.camTilt || 0;
 
-  const dZoom = Math.abs(curZoom - prevCam.zoom);
-  const dPos = Math.hypot(curX - prevCam.x, curY - prevCam.y);
-  const dRot = Math.abs(curRot - prevCam.rot);
-  const velocity = Math.min(1.0, (dZoom * 18 + dPos * 0.04 + dRot * 0.25 + bass * 0.8));
+  const vel = Math.min(1.0, Math.abs(curZ - prevCam.zoom) * 18 + Math.hypot(curX - prevCam.x, curY - prevCam.y) * 0.04 + Math.abs(curRot - prevCam.rot) * 0.25 + bass * 0.8);
+  const samples = (cfg.blur && vel > 0.02) ? 8 : 1;
 
   ctx.save();
-  ctx.filter = `contrast(${cfg.contrast}%) saturate(${cfg.saturate}%)`;
+  ctx.filter = `brightness(${cfg.brightness}%) contrast(${cfg.contrast}%) saturate(${cfg.saturate}%) hue-rotate(${cfg.hue}deg)`;
+  if (cfg.aiBg && cfg.aiGlow) {
+    ctx.shadowColor = cfg.aiGlowColor;
+    ctx.shadowBlur = 22;
+  }
 
-  const samples = (cfg.blur && velocity > 0.02) ? 8 : 1;
   for (let s = 0; s < samples; s++) {
     const f = samples === 1 ? 1 : (s / (samples - 1));
-    const lerpFactor = 1 - (1 - f) * cfg.blurStrength * Math.min(1, velocity);
-
-    const sZoom = prevCam.zoom + (curZoom - prevCam.zoom) * lerpFactor;
-    const sX = prevCam.x + (curX - prevCam.x) * lerpFactor;
-    const sY = prevCam.y + (curY - prevCam.y) * lerpFactor;
-    const sRot = prevCam.rot + (curRot - prevCam.rot) * lerpFactor;
+    const lf = 1 - (1 - f) * cfg.blurStrength * Math.min(1, vel);
+    const sz = prevCam.zoom + (curZ - prevCam.zoom) * lf;
+    const sx = prevCam.x + (curX - prevCam.x) * lf;
+    const sy = prevCam.y + (curY - prevCam.y) * lf;
+    const sr = prevCam.rot + (curRot - prevCam.rot) * lf;
+    const st = prevCam.tilt + (curTilt - prevCam.tilt) * lf;
 
     ctx.save();
     ctx.globalAlpha = samples === 1 ? 1.0 : (1.0 / (s + 1)) * 0.85;
-    ctx.translate(w / 2 + sX, h / 2 + sY);
-    ctx.rotate((sRot * Math.PI) / 180);
-    ctx.scale(sZoom, sZoom);
+    ctx.translate(w / 2 + sx, h / 2 + sy);
+    ctx.rotate((sr * Math.PI) / 180);
+    if (st !== 0) ctx.transform(1, Math.tan((st * Math.PI) / 180) * 0.4, 0, 1, 0, 0);
+    ctx.scale(sz, sz);
     ctx.drawImage(workCanvas, -w / 2, -h / 2, w, h);
+
+    if (cfg.rgbSplit && s === samples - 1) {
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = 0.42;
+      ctx.drawImage(workCanvas, -w / 2 + 9, -h / 2, w, h);
+      ctx.drawImage(workCanvas, -w / 2 - 9, -h / 2, w, h);
+    }
     ctx.restore();
   }
   ctx.restore();
+  prevCam = { zoom: curZ, x: curX, y: curY, rot: curRot, tilt: curTilt };
 
-  prevCam = { zoom: curZoom, x: curX, y: curY, rot: curRot };
+  if (cfg.vignette) {
+    const grad = ctx.createRadialGradient(w/2, h/2, w * 0.25, w/2, h/2, w * 0.72);
+    grad.addColorStop(0, 'rgba(0,0,0,0)');
+    grad.addColorStop(1, 'rgba(0,0,0,0.72)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  if (cfg.letterbox) {
+    const bh = h * 0.11;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, w, bh);
+    ctx.fillRect(0, h - bh, w, bh);
+  }
 
   if (cfg.subText) {
     ctx.save();
-    const px = (active.subX / 100) * w;
-    const py = (active.subY / 100) * h;
-    ctx.font = `${cfg.subFont} ${Math.round(active.subSize)}px "Pretendard", sans-serif`;
+    const px = (act.subX / 100) * w;
+    const py = (act.subY / 100) * h;
+    const fSize = Math.round(act.subSize);
+    ctx.font = `900 ${fSize}px "Pretendard", sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
-    ctx.shadowBlur = 14;
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.75)';
-    ctx.strokeText(cfg.subText, px, py);
-    ctx.fillStyle = active.subColor;
-    ctx.fillText(cfg.subText, px, py);
+
+    if (cfg.subStyle === 'neon') {
+      ctx.shadowColor = act.subColor;
+      ctx.shadowBlur = 24;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(cfg.subText, px, py);
+      ctx.fillStyle = act.subColor;
+      ctx.fillText(cfg.subText, px, py);
+    } else if (cfg.subStyle === 'box') {
+      const tw = ctx.measureText(cfg.subText).width;
+      ctx.fillStyle = 'rgba(0,0,0,0.78)';
+      ctx.fillRect(px - tw / 2 - 18, py - fSize * 0.65, tw + 36, fSize * 1.3);
+      ctx.fillStyle = act.subColor;
+      ctx.fillText(cfg.subText, px, py);
+    } else {
+      ctx.shadowColor = 'rgba(0,0,0,0.9)';
+      ctx.shadowBlur = 12;
+      ctx.lineWidth = Math.max(3, fSize * 0.08);
+      ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+      ctx.strokeText(cfg.subText, px, py);
+      ctx.fillStyle = act.subColor;
+      ctx.fillText(cfg.subText, px, py);
+    }
     ctx.restore();
   }
 
@@ -846,7 +1270,7 @@ function renderPipeline() {
     const pct = Math.min(100, (t / dur) * 100);
     document.getElementById('scrubber').value = pct * 10;
     document.getElementById('playhead').style.left = `${pct}%`;
-    document.getElementById('vTrackFill').style.width = `${pct}%`;
+    document.getElementById('trackProgress').style.width = `${pct}%`;
     document.getElementById('timeText').innerText = `${fmtTime(t)} / ${fmtTime(dur)}`;
   }
 }
@@ -857,75 +1281,46 @@ function fmtTime(sec) {
   return `${m}:${s}`;
 }
 
-function applyPreset(name) {
-  if (name === 'proEdit') {
-    document.getElementById('contrast').value = 122;
-    document.getElementById('saturate').value = 130;
-    if (!cfg.blur) toggleBlur();
-    if (!cfg.beatSync) toggleBeat();
-  } else if (name === 'cinema') {
-    document.getElementById('contrast').value = 118;
-    document.getElementById('saturate').value = 82;
-  } else if (name === 'velocity') {
-    if (!cfg.blur) toggleBlur();
-    document.getElementById('blurStrength').value = 1.15;
-  } else if (name === 'reset') {
-    document.getElementById('contrast').value = 100;
-    document.getElementById('saturate').value = 100;
-    document.getElementById('camZoom').value = 1.0;
-    document.getElementById('camX').value = 0;
-    document.getElementById('camY').value = 0;
-    document.getElementById('camRot').value = 0;
-    if (cfg.blur) toggleBlur();
-    if (cfg.chroma) toggleChroma();
-    if (cfg.aiBg) toggleAiBg();
-    if (cfg.beatSync) toggleBeat();
-    keyframes = [];
-    refreshKeyframeUI();
-  }
-  syncUI();
-}
-
-function exportRender() {
+function exportVideo() {
   const dur = getDuration();
   if (!dur || isExporting) return;
   isExporting = true;
-  document.getElementById('status').innerText = '60FPS 고화질 렌더링 중... 완료될 때까지 창을 닫지 마세요.';
-
+  document.getElementById('statusText').innerText = '60FPS 고화질 렌더링 중...';
   const stream = outCanvas.captureStream(60);
   const recorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9', videoBitsPerSecond: 12000000 });
   const chunks = [];
-
   recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
   recorder.onstop = () => {
     const blob = new Blob(chunks, { type: 'video/webm' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `WON_STUDIO_${Date.now()}.webm`;
+    a.download = `${document.getElementById('projNameInput').value || 'WON'}_${Date.now()}.webm`;
     a.click();
     isExporting = false;
-    document.getElementById('status').innerText = 'WON 렌더링 완료 및 다운로드됨';
+    document.getElementById('statusText').innerText = '렌더링 완료 및 다운로드됨';
   };
 
   if (isImageMode) virtualTime = 0;
   else { mainVid.currentTime = 0; mainVid.play(); }
   if (bgVid.src) { bgVid.currentTime = 0; bgVid.play(); }
-
-  lastFrameTime = performance.now();
+  lastTick = performance.now();
   recorder.start();
 
-  const stepExport = (now) => {
-    const dt = (now - lastFrameTime) / 1000;
-    lastFrameTime = now;
+  const step = (now) => {
+    const dt = (now - lastTick) / 1000;
+    lastTick = now;
     if (isImageMode) virtualTime += dt;
     renderPipeline();
-
-    const finished = isImageMode ? (virtualTime >= imageDuration) : mainVid.ended;
-    if (!finished) requestAnimationFrame(stepExport);
+    const done = isImageMode ? (virtualTime >= imageDuration) : mainVid.ended;
+    if (!done) requestAnimationFrame(step);
     else recorder.stop();
   };
-  requestAnimationFrame(stepExport);
+  requestAnimationFrame(step);
 }
+
+initDB().then(() => {
+  applyCfgToDOM();
+});
 </script>
 </body>
 </html>
